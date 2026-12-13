@@ -2,11 +2,16 @@
 
 A family web app for an offline library: ask a local AI, search, and read with no internet.
 
-<!-- screenshot: docs/screenshot.png -->
+![The home page: emergency guides, the ask box, recent questions, and the shelves](docs/screenshots/home.png)
 
 It runs on one computer at home and anyone on the local network opens it at `http://library.local`.
 Behind it are Kiwix archives (Wikipedia, medical references, repair guides, textbooks, survival
 guides) and a local model that answers questions from those archives and shows its sources.
+
+> [!WARNING]
+> **Not medical advice.** In an emergency, call 911 (or your local emergency number) first. The
+> emergency guides open published first-aid text, but the AI can be wrong even when it cites a
+> source. Check its answer against the source before acting on it.
 
 ## Features
 
@@ -31,7 +36,33 @@ guides) and a local model that answers questions from those archives and shows i
 - **AI on demand.** The model unloads after ten idle minutes and reloads for the next question. The
   cloud logo shows its state: still when ready or asleep, fading in and out while waking, and
   bobbing while answering.
+- **The House shelf.** The family's own material next to the archives: written notes and
+  checklists, photos, PDFs, audio, and video. Notes and PDF text are searchable, and the AI reads
+  them and cites them as the house's.
+- **Who's here.** A household list of names and colors, picked per device with no passwords.
+  The sidebar shows who is on the library now and what they're reading, unless they turn that off.
+- **Open Wi-Fi (optional).** A spare Wi-Fi adapter can broadcast an open `Local Library` network
+  whose sign-in page is the library, for guests or neighbors when the power is out.
 - **Fully offline.** Fonts and icons ship with the app. The build runs with networking blocked.
+
+| Ask, with sources | Reader, with the ask panel | House shelf |
+|---|---|---|
+| ![An answer that cites a House shelf note](docs/screenshots/answer.png) | ![A Wikipedia article in the reader with the ask panel open](docs/screenshots/reader.png) | ![The House shelf with notes, a recipe, and a PDF](docs/screenshots/house.png) |
+
+<p align="center"><img src="docs/screenshots/phone.png" alt="The home page on a phone" width="280"></p>
+
+## Security
+
+The app is built for a home network and has no accounts. **Never expose it to the internet**: no
+port forwarding, public address, or tunnel.
+
+- Anyone who can reach it can ask questions, add names to the household list, and add to the
+  House shelf. With the open Wi-Fi on, that means anyone in range. Uploads have size and rate
+  limits, and files are served so that an uploaded page or script cannot run.
+- The admin page (rename people, hide or delete questions and House items) works only from a
+  browser on the library computer itself.
+- The open Wi-Fi reaches only the web app: no internet, no home LAN, and no device-to-device
+  traffic (see [docs/portal.md](docs/portal.md)).
 
 ## Hardware
 
@@ -172,6 +203,9 @@ guides are sections of [MedlinePlus](https://medlineplus.gov) and
 [Ready.gov](https://www.ready.gov). The cloud logo was drawn for the project. The icons are
 [Lucide](https://lucide.dev) (ISC). The House shelf's note editor is built after the
 [Nuxt UI editor template](https://github.com/nuxt-ui-templates/editor) (MIT, © 2025 Nuxt UI Templates).
+The reader screenshot shows the Wikipedia article
+[Bowline](https://en.wikipedia.org/wiki/Bowline) (CC BY-SA 4.0). The people, notes, and questions
+in the screenshots are made up for the demo.
 
 ## License
 
