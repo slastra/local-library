@@ -90,6 +90,9 @@ Measured on a desktop with an RTX 4080 SUPER (16 GB VRAM) and 62 GB RAM:
 - [kiwix-mcp](https://github.com/slastra/kiwix-mcp) v0.3.0 or newer (the reader uses its
   `/api/read` endpoint)
 - llama.cpp's `llama-server` with a tool-calling model (tested with Qwen3.5-9B and Qwen4-35B-A3B)
+- Optional, for the House shelf: poppler's `pdftotext` to search the text of PDFs, and libheif's
+  `heif-convert` to show iPhone photos (HEIC). Without them, those files are kept and viewable
+  but not searchable or converted.
 - `avahi-daemon` (and Python `dbus` bindings) to announce `library.local` over mDNS
 
 ```sh

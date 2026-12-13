@@ -19,6 +19,8 @@ jobs:
       LIBRARY_MOCK: '1'
     steps:
       - uses: actions/checkout@v4
+      # The House shelf reads PDF text with pdftotext; the tests use it.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - uses: actions/setup-node@v4
         with:
           node-version: 26
