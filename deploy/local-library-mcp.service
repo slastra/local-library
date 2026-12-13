@@ -1,0 +1,19 @@
+[Unit]
+Description=Local Library: kiwix-mcp search and read tools
+After=local-library-kiwix.service
+Wants=local-library-kiwix.service
+RequiresMountsFor=/data/offline
+
+[Service]
+User=shaun
+Group=shaun
+ExecStart=/data/offline/apps/bin/kiwix-mcp serve -addr 127.0.0.1:8091 -kiwix http://127.0.0.1:8090/kiwix
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

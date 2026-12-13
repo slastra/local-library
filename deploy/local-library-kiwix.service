@@ -1,0 +1,20 @@
+[Unit]
+Description=Local Library: Kiwix server for /data/offline/zim
+RequiresMountsFor=/data/offline
+
+[Service]
+User=shaun
+Group=shaun
+ExecStartPre=/data/offline/apps/kiwix/sync-library.sh
+# --urlRootLocation: the app serves these pages under /kiwix, so Kiwix must write its links that way.
+ExecStart=/usr/bin/kiwix-serve --address=127.0.0.1 --port=8090 --urlRootLocation=/kiwix --monitorLibrary --nodatealiases --skipInvalid --searchLimit=200 --threads=8 --library /data/offline/apps/kiwix/library.xml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/data/offline/apps/kiwix
+
+[Install]
+WantedBy=multi-user.target

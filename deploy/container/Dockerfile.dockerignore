@@ -1,0 +1,9 @@
+.git
+.data
+.nuxt
+.output
+.env
+collab.md
+node_modules
+deploy/container/.env
+*.log

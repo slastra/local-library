@@ -1,0 +1,169 @@
+# Docker Compose stack for Local Library (Linux only, host networking).
+# Copy .env.example to .env and fill in host paths before use.
+# Default model is Qwen3.5-9B (8 GB GPU). For Qwen4-35B-A3B (16 GB GPU):
+#   docker compose -f compose.yaml -f compose.high.yaml up -d
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/container/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    # Allows binding PORT=80 as the non-root node user.
+    cap_add:
+      - NET_BIND_SERVICE
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "${PORT:-3000}"
+      LIBRARY_DB: /data/library.db
+      LIBRARY_ADDRESS: "${LIBRARY_ADDRESS:-http://library.local}"
+      LIBRARY_PORTAL_ADDRESS: "${LIBRARY_PORTAL_ADDRESS:-}"
+      LIBRARY_LLAMA_URL: "http://127.0.0.1:${LLAMA_PORT:-8080}"
+      LIBRARY_MCP_URL: "http://127.0.0.1:${MCP_PORT:-8091}/mcp"
+      LIBRARY_KIWIX_URL: "http://127.0.0.1:${KIWIX_PORT:-8090}"
+      LIBRARY_MOCK: "${LIBRARY_MOCK:-}"
+    volumes:
+      - library-data:/data
+    depends_on:
+      kiwix-serve:
+        condition: service_healthy
+      kiwix-mcp:
+        condition: service_healthy
+      llama:
+        condition: service_healthy
+
+  kiwix-serve:
+    image: ${KIWIX_IMAGE:-ghcr.io/kiwix/kiwix-serve:latest}
+    network_mode: host
+    restart: unless-stopped
+    # Mirrors deploy/local-library-kiwix.service (loopback only).
+    command:
+      - --address=127.0.0.1
+      - --port=${KIWIX_PORT:-8090}
+      - --urlRootLocation=/kiwix
+      - --monitorLibrary
+      - --nodatealiases
+      - --skipInvalid
+      - --searchLimit=200
+      - --threads=${KIWIX_THREADS:-8}
+      - --library
+      - /zim/${KIWIX_LIBRARY:-library.xml}
+    volumes:
+      - ${ZIM_DIR}:/zim:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${KIWIX_PORT:-8090}/kiwix/ >/dev/null 2>&1 || curl -fsS http://127.0.0.1:${KIWIX_PORT:-8090}/kiwix/ >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  kiwix-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.kiwix-mcp
+      additional_contexts:
+        src: ${KIWIX_MCP_DIR}
+    network_mode: host
+    restart: unless-stopped
+    # Mirrors deploy/local-library-mcp.service (loopback only).
+    command:
+      - serve
+      - -addr
+      - "127.0.0.1:${MCP_PORT:-8091}"
+      - -kiwix
+      - "http://127.0.0.1:${KIWIX_PORT:-8090}/kiwix"
+    depends_on:
+      kiwix-serve:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${MCP_PORT:-8091}/healthz >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  llama:
+    # NVIDIA (requires NVIDIA Container Toolkit):
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-cuda}
+    # AMD / Intel (Vulkan): comment out the NVIDIA image and deploy block,
+    # then uncomment the image, devices, and group_add lines below.
+    # image: ghcr.io/ggml-org/llama.cpp:server-vulkan
+    # devices:
+    #   - /dev/dri:/dev/dri
+    # group_add:
+    #   - video
+    #   - render
+    network_mode: host
+    restart: unless-stopped
+    oom_score_adj: 500
+    # Mirrors deploy/local-library-llama.service default (Qwen3.5-9B, loopback only).
+    # For Qwen4-35B-A3B, layer compose.high.yaml on top.
+    command:
+      - -m
+      - /models/${LLAMA_MODEL:-Qwen3.5-9B-Q4_K_M.gguf}
+      - -fa
+      - "on"
+      - -c
+      - "${LLAMA_CTX:-65536}"
+      - -ctk
+      - q8_0
+      - -ctv
+      - q8_0
+      - -t
+      - "${LLAMA_THREADS:-8}"
+      - --fit
+      - "on"
+      - --fit-target
+      - "${LLAMA_VRAM_MARGIN_MB:-4096}"
+      - -np
+      - "1"
+      - --load-mode
+      - none
+      - --temp
+      - "1.0"
+      - --top-p
+      - "0.95"
+      - --top-k
+      - "20"
+      - --min-p
+      - "0"
+      - --chat-template-kwargs
+      - '{"enable_thinking":true}'
+      - --sleep-idle-seconds
+      - "${LLAMA_SLEEP_IDLE_SECONDS:-600}"
+      - --host
+      - 127.0.0.1
+      - --port
+      - "${LLAMA_PORT:-8080}"
+    volumes:
+      - ${MODELS_DIR}:/models:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${LLAMA_PORT:-8080}/health >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  mdns:
+    build:
+      context: ../..
+      dockerfile: deploy/container/Dockerfile.mdns
+    network_mode: host
+    restart: unless-stopped
+    # Talks to the host's avahi-daemon over the system D-Bus socket.
+    environment:
+      LIBRARY_MDNS_NAME: "${LIBRARY_MDNS_NAME:-library.local}"
+      LIBRARY_MDNS_INTERFACES: "${LIBRARY_MDNS_INTERFACES:-}"
+    volumes:
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+
+volumes:
+  library-data:

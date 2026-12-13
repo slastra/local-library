@@ -1,0 +1,137 @@
+@import "tailwindcss" theme(static);
+@import "@nuxt/ui";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+/* Class names kept in shared data (the shelves' colors) are outside app/, which Tailwind
+   scans by default. */
+@source "../../../shared";
+
+/*
+ * The Mono theme from Nuxt UI's theme studio: black on a pure gray neutral and quiet
+ * surfaces, with square corners. The fonts are local packages, so nothing is fetched at runtime.
+ */
+@theme static {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+}
+
+:root {
+  --ui-container: var(--container-3xl);
+  --ui-radius: 0;
+  --ui-primary: black;
+}
+
+:root, .light {
+  --ui-bg-muted: var(--ui-color-neutral-100);
+  --ui-bg-elevated: var(--ui-color-neutral-100);
+  --ui-bg-accented: var(--ui-color-neutral-200);
+  --ui-text: var(--ui-color-neutral-900);
+  --ui-text-highlighted: var(--ui-color-neutral-950);
+}
+
+/* The block above also matches <html class="dark">, so dark restates its own values. */
+.dark {
+  --ui-primary: white;
+  --ui-bg: var(--ui-color-neutral-950);
+  --ui-bg-muted: var(--ui-color-neutral-900);
+  --ui-bg-elevated: var(--ui-color-neutral-900);
+  --ui-bg-accented: var(--ui-color-neutral-800);
+  --ui-text: var(--ui-color-neutral-100);
+  --ui-text-highlighted: var(--ui-color-neutral-50);
+}
+
+/* Tailwind 4 leaves the arrow over buttons. This is a family app: anything that can be
+   pressed shows the hand. (The snippet from Tailwind's upgrade guide.) */
+/* The small capitals over a section: "EMERGENCY GUIDES", "ON THE HOUSE SHELF". */
+@utility section-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  color: var(--ui-text-muted);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* The home page arrives in order, once: each block rises a little after the one above. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* House shelf notes, in the editor and on their page. Nuxt UI's editor leaves checklists,
+   mentions and pictures to the app. */
+.ProseMirror ul[data-type='taskList'] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.ProseMirror ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.ProseMirror ul[data-type='taskList'] li > label {
+  margin-top: 0.3em;
+  flex-shrink: 0;
+}
+.ProseMirror ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.ProseMirror ul[data-type='taskList'] li > div > p {
+  margin: 0;
+}
+.ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--ui-text-muted);
+  text-decoration: line-through;
+}
+.ProseMirror input[type='checkbox'],
+.house-note input[type='checkbox'] {
+  accent-color: var(--ui-primary);
+  width: 1rem;
+  height: 1rem;
+}
+/* A checklist line's words start where a bullet line's do. */
+.house-note li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-inline-start: -1.25rem;
+}
+.house-note li:has(> input[type='checkbox']) > input {
+  margin-inline-end: 0.25rem;
+  vertical-align: -0.15em;
+}
+.ProseMirror .mention {
+  border-radius: 0.25rem;
+  background: var(--ui-bg-accented);
+  color: var(--ui-text-highlighted);
+  padding: 0 0.2rem;
+  font-weight: 500;
+}
+.ProseMirror img,
+.house-note img {
+  width: auto;
+  max-width: 100%;
+  border-radius: var(--ui-radius);
+  max-height: 70vh;
+  margin-inline: auto;
+}
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}

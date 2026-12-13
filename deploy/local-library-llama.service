@@ -1,0 +1,50 @@
+[Unit]
+Description=Local Library: local AI (Qwen3.5-9B in llama-server)
+After=local-library-mcp.service
+RequiresMountsFor=/data/offline
+
+# Two models are kept. The default is the low one, Qwen3.5-9B: about 6 GB of VRAM, all on the
+# GPU, so it suits an 8 GB card; in the evaluation 0.95 of key facts, every answer cited, no
+# invented sources. The high one, Qwen4-35B-A3B, is a little better (0.98) and needs a 16 GB
+# card; to switch, swap the two WorkingDirectory/ExecStart pairs below.
+#
+# Memory rules, after the 2026-12-12 incident where the model took all the VRAM:
+#   --fit-target 4096        leave the desktop 4 GB of VRAM when sizing the model
+#   --sleep-idle-seconds 600 unload the model after 10 idle minutes; the next question
+#                            reloads it.
+# The margin is only applied when the server starts. A wake reuses the layout of that first
+# start, so the app restarts this unit for a question that finds the model asleep
+# (LIBRARY_LLAMA_UNIT in local-library-app.service).
+[Service]
+User=shaun
+Group=shaun
+WorkingDirectory=/data/offline/models/qwen3.5-9b
+ExecStart=/usr/bin/llama-server -m Qwen3.5-9B-Q4_K_M.gguf \
+  -fa on -c 65536 -ctk q8_0 -ctv q8_0 -t 8 --fit on --fit-target 4096 -np 1 --load-mode none \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --chat-template-kwargs '{"enable_thinking":true}' \
+  --sleep-idle-seconds 600 \
+  --mcp-servers-config /data/offline/apps/llama/mcp.json \
+  --ui-config-file /data/offline/apps/llama/ui-config.json \
+  --host 127.0.0.1 --port 8080
+# High: Qwen4-35B-A3B (about 6 GB VRAM and 25 GB RAM loaded with this margin)
+#WorkingDirectory=/data/offline/models/qwen4-35b-a3b
+#ExecStart=/usr/bin/llama-server -m Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --mmproj mmproj-F16.gguf \
+#  -fa on -c 65536 -ctk q8_0 -ctv q8_0 -t 8 --fit on --fit-target 4096 -np 1 --load-mode none \
+#  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --reasoning-effort low \
+#  --sleep-idle-seconds 600 \
+#  --mcp-servers-config /data/offline/apps/llama/mcp.json \
+#  --ui-config-file /data/offline/apps/llama/ui-config.json \
+#  --host 127.0.0.1 --port 8080
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# If memory runs short, this is the service to give up, not the desktop.
+OOMScoreAdjust=500
+# The home folder is hidden from this service; CUDA keeps its small cache in the private /tmp.
+Environment=CUDA_CACHE_PATH=/tmp/nv-cache
+
+[Install]
+WantedBy=multi-user.target

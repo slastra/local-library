@@ -1,0 +1,19 @@
+[Unit]
+Description=Local Library: announce library.local on each network
+After=avahi-daemon.service
+Wants=avahi-daemon.service
+RequiresMountsFor=/data/offline
+
+[Service]
+User=shaun
+Group=shaun
+ExecStart=/data/offline/apps/bin/library-mdns.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

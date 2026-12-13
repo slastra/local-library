@@ -1,0 +1,45 @@
+# Override for the optional larger model: Qwen4-35B-A3B (16 GB GPU).
+# Usage: docker compose -f compose.yaml -f compose.high.yaml up -d
+# Mirrors the commented "High" block in deploy/local-library-llama.service.
+
+services:
+  llama:
+    command:
+      - -m
+      - /models/${LLAMA_HIGH_MODEL:-Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf}
+      - --mmproj
+      - /models/${LLAMA_HIGH_MMPROJ:-mmproj-F16.gguf}
+      - -fa
+      - "on"
+      - -c
+      - "${LLAMA_CTX:-65536}"
+      - -ctk
+      - q8_0
+      - -ctv
+      - q8_0
+      - -t
+      - "${LLAMA_THREADS:-8}"
+      - --fit
+      - "on"
+      - --fit-target
+      - "${LLAMA_VRAM_MARGIN_MB:-4096}"
+      - -np
+      - "1"
+      - --load-mode
+      - none
+      - --temp
+      - "1.0"
+      - --top-p
+      - "0.95"
+      - --top-k
+      - "20"
+      - --min-p
+      - "0"
+      - --reasoning-effort
+      - low
+      - --sleep-idle-seconds
+      - "${LLAMA_SLEEP_IDLE_SECONDS:-600}"
+      - --host
+      - 127.0.0.1
+      - --port
+      - "${LLAMA_PORT:-8080}"

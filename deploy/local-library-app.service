@@ -1,0 +1,33 @@
+[Unit]
+Description=Local Library: the web app at http://library.local
+After=local-library-mcp.service
+Wants=local-library-kiwix.service local-library-mcp.service local-library-llama.service
+RequiresMountsFor=/data/offline
+
+[Service]
+User=shaun
+Group=shaun
+WorkingDirectory=/data/offline/apps/local-library
+Environment=NODE_ENV=production
+Environment=HOST=0.0.0.0
+Environment=PORT=80
+Environment=LIBRARY_ADDRESS=http://library.local
+Environment=LIBRARY_DB=/data/offline/apps/local-library/data/library.db
+# A question that finds the model asleep restarts this unit instead of waking the model in
+# place: only a fresh start sizes the model to the video memory that is free now. The polkit
+# rule lets this service's user do that.
+Environment=LIBRARY_LLAMA_UNIT=local-library-llama.service
+ExecStart=/usr/bin/node app/server/index.mjs
+Restart=on-failure
+RestartSec=3
+# Port 80 without running as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/data/offline/apps/local-library/data
+
+[Install]
+WantedBy=multi-user.target

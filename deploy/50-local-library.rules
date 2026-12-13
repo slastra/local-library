@@ -1,0 +1,9 @@
+// Lets shaun start, stop and restart the Local Library services without a password.
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "shaun") {
+    var unit = action.lookup("unit");
+    if (unit && /^local-library-(kiwix|mcp|llama|app|mdns)\.service$/.test(unit)) {
+      return polkit.Result.YES;
+    }
+  }
+});

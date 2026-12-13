@@ -1,0 +1,14 @@
+# syntax=docker/dockerfile:1
+# Runs deploy/library-mdns.py against the host's Avahi daemon over D-Bus.
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 python3-dbus iproute2 \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd -r -u 10001 -s /usr/sbin/nologin mdns
+
+COPY deploy/library-mdns.py /usr/local/bin/library-mdns.py
+RUN chmod 755 /usr/local/bin/library-mdns.py
+
+USER mdns
+ENTRYPOINT ["python3", "/usr/local/bin/library-mdns.py"]
